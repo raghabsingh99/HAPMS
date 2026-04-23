@@ -28,7 +28,7 @@ public class AppointmentService {
     private final DoctorSlotService doctorSlotService;
     private final NotificationService notificationService;
     private final DoctorSlotRepository doctorSlotRepository;
-    private final AppointmentSearchSpec appointmentSearchSpec;
+
 
     public AppointmentResponse book(AppointmentRequest req) throws BusinessRuleException {
         DoctorSlot slot = doctorSlotRepository.findByIdForUpdate(req.getSlotId())
@@ -89,7 +89,7 @@ public class AppointmentService {
         return appointmentRepository.findByStatus(status).stream().map(this::toResponse).toList();
     }
 
-    // STREAM API REPORT: Count appointments per doctor name for BOOKED
+//     STREAM API REPORT: Count appointments per doctor name for BOOKED
     public List<DoctorBookingReportDto> reportBookedCountPerDoctor(){
         return appointmentRepository.findByStatus(AppointmentStatus.BOOKED).stream()
                 .collect(Collectors.groupingBy(a->a.getDoctor().getName(),Collectors.counting()))

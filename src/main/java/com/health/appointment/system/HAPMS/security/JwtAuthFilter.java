@@ -1,7 +1,6 @@
 package com.health.appointment.system.HAPMS.security;
 
 import com.health.appointment.system.HAPMS.service.CustomUserDetailsService;
-
 import com.health.appointment.system.HAPMS.service.TokenBlacklistService;
 import com.health.appointment.system.HAPMS.util.JwtUtil;
 import jakarta.servlet.FilterChain;
@@ -12,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -40,12 +38,23 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String auth = request.getHeader("Authorization");
 
-        if (auth != null && auth.startsWith("Bearer ")) {
-            String token = auth.substring(7);
+        if (auth == null || !auth.startsWith("Bearer ")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        String token = auth.substring(7).trim();
+
+        if (token.isBlank() || token.split("\\.").length != 3) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        try {
             String jti = jwtUtil.extractJti(token);
 
-            if(tokenBlacklistService.isBlacklisted(jti)){
-                filterChain.doFilter(request,response);
+            if (tokenBlacklistService.isBlacklisted(jti)) {
+                filterChain.doFilter(request, response);
                 return;
             }
 
@@ -53,22 +62,26 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     && SecurityContextHolder.getContext().getAuthentication() == null) {
 
                 String username = jwtUtil.extractUsername(token);
-                UserDetails userDetails =
-                        userDetailService.loadUserByUsername(username);
+                UserDetails userDetails = userDetailService.loadUserByUsername(username);
 
                 UsernamePasswordAuthenticationToken authenticationToken =
                         new UsernamePasswordAuthenticationToken(
-                                userDetails, null, userDetails.getAuthorities());
+                                userDetails,
+                                null,
+                                userDetails.getAuthorities()
+                        );
 
                 authenticationToken.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request));
+                        new WebAuthenticationDetailsSource().buildDetails(request)
+                );
 
-                SecurityContextHolder.getContext()
-                        .setAuthentication(authenticationToken);
+                SecurityContextHolder.getContext().setAuthentication(authenticationToken);
             }
+        } catch (Exception e) {
+            filterChain.doFilter(request, response);
+            return;
         }
 
         filterChain.doFilter(request, response);
     }
 }
-

@@ -36,6 +36,9 @@ public class LabReportController {
     public LabReport upload(@RequestParam Long patientId,
                             @RequestParam(required = false) Long appointmentId,
                             @RequestParam("file")MultipartFile file
+
+
+
                             ) throws IOException {
         return  labReportService.upload(patientId,appointmentId,file);
 

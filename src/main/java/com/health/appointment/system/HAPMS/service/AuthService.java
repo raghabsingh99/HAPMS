@@ -50,32 +50,51 @@ public class AuthService {
 
         userRepository.save(User.builder()
                 .username(request.getUsername())
-                .password(request.getPassword())
+                .password(passwordEncoder.encode(request.getPassword()))
                 .role(role)
                 .build());
 
     }
     public AuthResponse login(LoginRequest request) throws BusinessRuleException {
-        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                request.getUsername(),request.getPassword()
-        ));
-        String token = jwtUtil.generateToken(request.getUsername());
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        request.getUsername(),
+                        request.getPassword()
+                )
+        );
+
         User user = userRepository.findByUsername(request.getUsername())
-                .orElseThrow(()-> new BusinessRuleException("User not found"));
+                .orElseThrow(() -> new BusinessRuleException("User not found"));
+
+        String token = jwtUtil.generateToken(request.getUsername());
         String refreshToken = refreshTokenService.create(user).getToken();
-        return new AuthResponse(token,refreshToken);
+
+        return new AuthResponse(
+                token,
+                refreshToken,
+                user.getUsername(),
+                user.getRole().name()
+        );
     }
 
     public AuthResponse refresh(String refreshToken) throws BusinessRuleException {
-        RefreshToken refreshToken1 = refreshTokenService.validate(refreshToken);
-        String needAccess = jwtUtil.generateToken(refreshToken1.getUser().getUsername());
-        return new AuthResponse(needAccess,refreshToken);
+        RefreshToken savedRefreshToken = refreshTokenService.validate(refreshToken);
+
+        User user = savedRefreshToken.getUser();
+        String newAccessToken = jwtUtil.generateToken(user.getUsername());
+
+        return new AuthResponse(
+                newAccessToken,
+                refreshToken,
+                user.getUsername(),
+                user.getRole().name()
+        );
     }
 
     public void logout(String refreshToken,String accessToken) throws BusinessRuleException {
         refreshTokenService.revoke(refreshToken);
 
-        if(accessToken !=null && accessToken.startsWith("Bearer")){
+        if(accessToken !=null && accessToken.startsWith("Bearer ")){
             String token = accessToken.substring(7);
             String jti = jwtUtil.extractJti(token);
 

@@ -28,7 +28,7 @@ public class AdminDashboardController {
     private final AppointmentRepository appointmentRepository;
 
     @GetMapping("/stats")
-    @PreAuthorize("/hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public Map<String, Object> stats(){
         LocalDateTime start = LocalDate.now().atStartOfDay();
         LocalDateTime end = LocalDate.now().atTime(23,59,59);

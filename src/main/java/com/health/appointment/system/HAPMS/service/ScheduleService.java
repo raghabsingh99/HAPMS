@@ -35,10 +35,8 @@ public class ScheduleService {
 
         List<DoctorSlot> toSave = new ArrayList<>();
 
-        // ✅ Iterate through dates
         for (LocalDate date = today; !date.isAfter(endDate); date = date.plusDays(1)) {
 
-            // ✅ Only selected weekdays
             if (!req.getDays().contains(date.getDayOfWeek())) {
                 continue;
             }

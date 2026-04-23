@@ -28,6 +28,7 @@ public class LabReportService {
 
         String stored = UUID.randomUUID() + "_" + file.getOriginalFilename();
         Path target = Paths.get(dir, stored);
+
         if (!Files.exists(target)) {
             throw new FileNotFoundException("File not found: " + target);
         }
@@ -38,7 +39,7 @@ public class LabReportService {
                 .patientId(patientId)
                 .appointmentId(appointmentId)
                 .originalFileName(file.getOriginalFilename())
-                .storedFileName(file.getContentType())
+                .storedFileName(stored)
                 .contentType(file.getContentType())
                 .size(file.getSize())
                 .build();
